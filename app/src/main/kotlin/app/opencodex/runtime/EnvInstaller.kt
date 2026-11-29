@@ -52,7 +52,7 @@ class EnvInstaller(
         data class Idle(override val label: String = "Aguardando") : Step()
         data class RootfsDownload(val progress: Float, val bytes: Long, val total: Long, override val label: String = "Baixando ambiente Debian") : Step()
         data class Verify(override val label: String = "Verificando integridade (sha256)") : Step()
-        data class Extract(override val label: String = "Extraindo ambiente", val progress: Float) : Step()
+        data class Extract(val progress: Float, override val label: String = "Extraindo ambiente") : Step()
         data class Configs(override val label: String = "Configurando ambiente") : Step()
         data class CodexDownload(val progress: Float, val bytes: Long, val total: Long, override val label: String = "Baixando Codex") : Step()
         data class CodexInstall(override val label: String = "Instalando Codex") : Step()
@@ -247,7 +247,7 @@ class EnvInstaller(
             entry.isFIFO || entry.isBlockDevice || entry.isCharacterDevice -> {
                 // dispositivos não são criáveis em appdirs — desnecessários (proot binda /dev)
             }
-            entry.isRegularFile -> {
+            entry.isFile -> {
                 out.parentFile?.mkdirs()
                 out.outputStream().use { tais.copyTo(it) }
                 try { Os.chmod(out.absolutePath, entry.mode.toInt()) } catch (_: ErrnoException) {
@@ -305,7 +305,7 @@ class EnvInstaller(
         TarArchiveInputStream(GZIPInputStream(FileInputStream(tar), 64 * 1024)).use { tais ->
             var e = tais.nextTarEntry
             while (e != null) {
-                if (e!!.isRegularFile && e.name.contains("codex") && e.name.endsWith("linux-musl")) {
+                if (e!!.isFile && e.name.contains("codex") && e.name.endsWith("linux-musl")) {
                     val bin = Paths.codexBin(filesDir)
                     bin.parentFile?.mkdirs()
                     bin.outputStream().use { tais.copyTo(it) }

@@ -73,6 +73,7 @@ import app.opencodex.ui.components.PlanCard
 import app.opencodex.ui.components.ReasoningCard
 import app.opencodex.ui.components.WebSearchCard
 import app.opencodex.ui.theme.AccentGreen
+import app.opencodex.ui.theme.AccentPink
 import app.opencodex.ui.theme.AccentPurple
 import app.opencodex.ui.theme.AccentRed
 import app.opencodex.ui.theme.Mono
@@ -352,7 +353,7 @@ fun ApprovalSheet(req: ApprovalRequest, onDecision: (String) -> Unit) {
                     color = Color(0xFFE9E9EC),
                     modifier = Modifier.weight(1f),
                 ) {
-                    Text("Negar", color = Color(0xFF111111), fontWeight = FontWeight.SemiBold, fontSize = 14.sp, modifier = Modifier.padding(vertical = 12.dp)style = androidx.compose.ui.text.TextStyle(textAlign = androidx.compose.ui.text.style.TextAlign.Center))
+                    Text("Negar", color = Color(0xFF111111), fontWeight = FontWeight.SemiBold, fontSize = 14.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(vertical = 12.dp).fillMaxWidth())
                 }
                 Surface(
                     onClick = { onDecision("acceptForSession") },
@@ -360,7 +361,7 @@ fun ApprovalSheet(req: ApprovalRequest, onDecision: (String) -> Unit) {
                     color = Color(0xFFE9E9EC),
                     modifier = Modifier.weight(1f),
                 ) {
-                    Text("Sempre (sessão)", color = Color(0xFF111111), fontWeight = FontWeight.SemiBold, fontSize = 14.sp, modifier = Modifier.padding(vertical = 12.dp), style = androidx.compose.ui.text.TextStyle(textAlign = androidx.compose.ui.text.style.TextAlign.Center))
+                    Text("Sempre (sessão)", color = Color(0xFF111111), fontWeight = FontWeight.SemiBold, fontSize = 14.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(vertical = 12.dp).fillMaxWidth())
                 }
                 Surface(
                     onClick = { onDecision("accept") },
@@ -368,7 +369,7 @@ fun ApprovalSheet(req: ApprovalRequest, onDecision: (String) -> Unit) {
                     color = Color(0xFF111111),
                     modifier = Modifier.weight(1f),
                 ) {
-                    Text("Aprovar", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.padding(vertical = 12.dp), style = androidx.compose.ui.text.TextStyle(textAlign = androidx.compose.ui.text.style.TextAlign.Center))
+                    Text("Aprovar", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(vertical = 12.dp).fillMaxWidth())
                 }
             }
             Text("Aguardando sua aprovação", fontSize = 11.sp, color = AccentPink, modifier = Modifier.align(Alignment.CenterHorizontally))

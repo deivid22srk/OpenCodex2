@@ -59,7 +59,7 @@ fun MarkdownText(
                         color = TextPrimary,
                     )
                 }
-            } else {
+            } else if (seg is TextSeg) {
                 seg.lines.split('\n').forEach { line ->
                     if (line.isBlank()) return@forEach
                     val isList = line.trimStart().startsWith("- ")
@@ -123,12 +123,12 @@ private fun annotated(line: String): AnnotatedString = buildAnnotatedString {
             b -> {
                 pushStyle(SpanStyle(fontWeight = FontWeight.Bold))
                 append(match.groupValues[1])
-                popStyle()
+                pop()
             }
             else -> {
                 pushStyle(SpanStyle(fontFamily = FontFamily.Monospace, color = AccentOrange, fontSize = 13.sp))
                 append(match.groupValues[1])
-                popStyle()
+                pop()
             }
         }
         remaining = remaining.substring(match.range.last + 1)
