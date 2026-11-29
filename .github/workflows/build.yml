@@ -1,0 +1,78 @@
+name: build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    tags: ['v*']
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: JDK 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Gradle (com cache)
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Baixar proot/talloc (sha256 fixado) para jniLibs
+        run: bash scripts/fetch-proot.sh
+
+      - name: Lint + testes + APK release
+        run: ./gradlew lintRelease testReleaseUnitTest assembleRelease --stacktrace
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+
+      - name: Renomear APK e calcular sha256
+        run: |
+          mkdir -p dist
+          cp app/build/outputs/apk/release/app-release.apk dist/OpenCodex-arm64.apk
+          sha256sum dist/OpenCodex-arm64.apk | tee dist/OpenCodex-arm64.apk.sha256
+          echo "Tamanho do APK: $(du -h dist/OpenCodex-arm64.apk | cut -f1)"
+          unzip -l dist/OpenCodex-arm64.apk | rg 'lib/arm64-v8a' || true
+
+      - name: Upload artefato (30 dias)
+        uses: actions/upload-artifact@v4
+        with:
+          name: OpenCodex-arm64
+          path: dist/*
+          retention-days: 30
+
+      - name: Publicar no release nightly
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view nightly --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create nightly --repo "$GITHUB_REPOSITORY" --prerelease \
+              --title "OpenCodex nightly" \
+              --notes "Build automático da branch main. APK assinado, arm64-v8a."
+          gh release upload nightly dist/OpenCodex-arm64.apk dist/OpenCodex-arm64.apk.sha256 \
+            --repo "$GITHUB_REPOSITORY" --clobber
+
+      - name: Publicar release de versão (tag v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" dist/OpenCodex-arm64.apk dist/OpenCodex-arm64.apk.sha256 \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "OpenCodex ${GITHUB_REF_NAME}" \
+            --notes "Release ${GITHUB_REF_NAME}"

@@ -1,0 +1,21 @@
+# Gradle
+.gradle/
+build/
+local.properties
+app/build/
+
+# Binários nativos (baixados no CI por scripts/fetch-proot.sh com sha256 fixado)
+app/src/main/jniLibs/
+
+# Assinatura — JAMAIS versionar
+*.keystore
+*.jks
+keystore.properties
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# Sistema
+.DS_Store

@@ -1,0 +1,35 @@
+name: rootfs
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['rootfs/**']
+
+concurrency:
+  group: rootfs
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Bootstrap Debian trixie arm64 (minbase)
+        run: bash rootfs/build-rootfs.sh
+
+      - name: Publicar no release rootfs-v1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view rootfs-v1 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create rootfs-v1 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+              --title "rootfs Debian arm64 (v1)" \
+              --notes "Debian trixie (minbase) arm64 + git/curl/ripgrep/openssh/ca-certificates. NÃO inclui o Codex (baixado e atualizado pelo app)."
+          gh release upload rootfs-v1 rootfs-debian-arm64.tar.xz rootfs-debian-arm64.tar.xz.sha256 \
+            --repo "$GITHUB_REPOSITORY" --clobber
