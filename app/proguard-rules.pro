@@ -20,3 +20,7 @@
 -dontwarn org.conscrypt.**
 -dontwarn org.bouncycastle.**
 -dontwarn org.openjsse.**
+
+# Tink (via androidx.security) referencia anotações compil-time ausentes no classpath
+-dontwarn com.google.errorprone.annotations.**
+-dontwarn javax.annotation.**

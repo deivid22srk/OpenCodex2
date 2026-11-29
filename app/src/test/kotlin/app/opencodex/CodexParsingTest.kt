@@ -71,7 +71,7 @@ class CodexParsingTest {
         val el = """
             {"fileChanges":{"src/app.py":{"path":"src/app.py","kind":"add","diff":"+x=1"},"other.py":{"kind":"delete","diff":"-gone"}}}
         """.trimIndent()
-        val changes = CodexClient.Parser.parseChanges(json.parseToJsonElement(el))
+        val changes = CodexClient.Parser.parseChanges(json.parseToJsonElement(el).jsonObject["fileChanges"])
         assertEquals(2, changes.size)
         assertTrue(changes.any { it.path == "src/app.py" && it.diff == "+x=1" })
     }
