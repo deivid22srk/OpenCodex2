@@ -244,7 +244,7 @@ class EnvInstaller(
                     if (src.exists()) src.copyTo(out, overwrite = true)
                 }
             }
-            entry.isFifo || (entry.isBlockDevice || entry.isCharacterDevice) -> {
+            entry.isFIFO || entry.isBlockDevice || entry.isCharacterDevice -> {
                 // dispositivos não são criáveis em appdirs — desnecessários (proot binda /dev)
             }
             entry.isRegularFile -> {

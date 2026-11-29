@@ -28,9 +28,10 @@ android {
 
     signingConfigs {
         create("release") {
-            val ksBase64 = System.getenv("KEYSTORE_BASE64")
+            val ksBase64 = System.getenv("KEYSTORE_BASE64")?.trim()
             if (!ksBase64.isNullOrBlank()) {
                 val ksFile = File(layout.buildDirectory.get().asFile, "release.keystore")
+                ksFile.parentFile?.mkdirs()
                 ksFile.writeBytes(Base64.getDecoder().decode(ksBase64))
                 storeFile = ksFile
                 storePassword = System.getenv("KEYSTORE_PASSWORD")

@@ -20,6 +20,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Instalar debootstrap
+        run: sudo apt-get update && sudo apt-get install -y debootstrap
+
       - name: Bootstrap Debian trixie arm64 (minbase)
         run: bash rootfs/build-rootfs.sh
 
