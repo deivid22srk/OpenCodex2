@@ -2,6 +2,7 @@ package app.opencodex
 
 import app.opencodex.codex.ChatItem
 import app.opencodex.codex.CodexClient
+import app.opencodex.codex.CodexClient.Companion.str
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
