@@ -41,10 +41,12 @@ object Paths {
 
     fun codexArchive(cacheDir: File): File = File(cacheDir, "codex-aarch64-musl.tar.gz")
 
-    /** Defesa contra path traversal (zip-slip) na extração. */
+    /** Defesa contra path traversal (zip-slip) na extração: rejeita qualquer
+     *  entrada com "..", vazia ou que escape do root. */
     fun safeEntry(root: File, entryName: String): File? {
-        val cleaned = entryName.trimStart('.').replace(Regex("^/+"), "")
-        if (cleaned.contains("..") || cleaned.isBlank()) return null
+        if (entryName.contains("..")) return null
+        val cleaned = entryName.trimStart('.').replace(Regex("^/+"), "").trim()
+        if (cleaned.isBlank()) return null
         val f = File(root, cleaned)
         val rootPath = root.canonicalPath + File.separator
         if (!f.canonicalPath.startsWith(rootPath)) return null
