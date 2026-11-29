@@ -51,8 +51,10 @@ class RuntimeManager(
     fun logSnapshot(): List<String> = logBuffer.toList()
 
     // ---- preparação de libs nativas ---------------------------------------
-    /** Copia libtalloc.so do APK para cacheDir/nativelib/libtalloc.so.2 (o linker
-     *  bionic do proot resolve o DT_NEEDED "libtalloc.so.2" por LD_LIBRARY_PATH). */
+    /** Mantém uma cópia de libtalloc.so em cacheDir/nativelib/libtalloc.so.2 como
+     *  fallback. O caminho principal hoje é direto: o CI (scripts/fetch-proot.sh)
+     *  reescreve o DT_NEEDED do proot para "libtalloc.so", que resolve no
+     *  nativeLibraryDir junto com libandroid-shmem.so via LD_LIBRARY_PATH. */
     private fun ensureNativeCompat(): String {
         val dir = Paths.nativeCompatDir(cacheDir).apply { mkdirs() }
         val target = File(dir, "libtalloc.so.2")
@@ -67,6 +69,9 @@ class RuntimeManager(
         val env = mutableMapOf<String, String>()
         env["PROOT_TMP_DIR"] = Paths.prootTmpDir(cacheDir).apply { mkdirs() }.absolutePath
         env["LD_LIBRARY_PATH"] = "${ensureNativeCompat()}:$nativeLibDir"
+        // O build Termux do proot não embute o loader: é um binário estático à
+        // parte (libproot-loader.so em jniLibs) apontado por esta variável.
+        env["PROOT_LOADER"] = "$nativeLibDir/libproot-loader.so"
         if (prefs.prootNoSeccomp) env["PROOT_NO_SECCOMP"] = "1"
         return env
     }
@@ -122,6 +127,15 @@ class RuntimeManager(
             } catch (_: Exception) {}
             logLine("app-server encerrado")
         }
+        maybeStopForegroundService()
+    }
+
+    /** Encerra o FGS keep-alive só quando não há mais nada rodando (server ou
+     *  comando one-shot). */
+    private fun maybeStopForegroundService() {
+        if (activeExecs.get() == 0 && !serverRunning) {
+            AgentService.stop(context)
+        }
     }
 
     /** Reinicia se o processo caiu (chamado pelo cliente antes de cada uso). */
@@ -133,6 +147,8 @@ class RuntimeManager(
     // ---- comandos one-shot (git clone, codex login --with-api-key, etc.) ----
     data class ExecResult(val exitCode: Int, val stdout: String, val stderr: String)
 
+    private val activeExecs = java.util.concurrent.atomic.AtomicInteger(0)
+
     suspend fun execCommand(
         cwdGuest: String = "/root",
         timeoutMs: Long = 120_000,
@@ -140,26 +156,32 @@ class RuntimeManager(
         guestCmd: List<String>,
         onLine: ((String) -> Unit)? = null,
     ): ExecResult = withContext(Dispatchers.IO) {
-        val args = prootArgs(cwdGuest, *guestCmd.toTypedArray())
-        logLine("exec: ${guestCmd.joinToString(" ").take(160)}")
-        val proc = startWithFallback(args)
-        val outBuilder = StringBuilder()
-        val errBuilder = StringBuilder()
-        val outDone = startDrainer(proc.inputStream) { l ->
-            outBuilder.appendLine(l); onLine?.invoke(l)
+        activeExecs.incrementAndGet()
+        try {
+            val args = prootArgs(cwdGuest, *guestCmd.toTypedArray())
+            logLine("exec: ${guestCmd.joinToString(" ").take(160)}")
+            val proc = startWithFallback(args)
+            val outBuilder = StringBuilder()
+            val errBuilder = StringBuilder()
+            val outDone = startDrainer(proc.inputStream) { l ->
+                outBuilder.appendLine(l); onLine?.invoke(l)
+            }
+            val errDone = startDrainer(proc.errorStream) { l -> errBuilder.appendLine(l); logLine("exec: $l") }
+            stdin?.let { s ->
+                proc.outputStream.write(s.toByteArray(Charsets.UTF_8))
+                proc.outputStream.flush()
+            }
+            proc.outputStream.close()
+            val exit = withTimeoutOrNull(timeoutMs) {
+                try { proc.waitFor() } catch (e: InterruptedException) { proc.destroyForcibly(); 999 }
+            } ?: run { proc.destroyForcibly(); -1 }
+            outDone.awaitDone()
+            errDone.awaitDone()
+            ExecResult(exit, outBuilder.toString(), errBuilder.toString())
+        } finally {
+            activeExecs.decrementAndGet()
+            maybeStopForegroundService()
         }
-        val errDone = startDrainer(proc.errorStream) { l -> errBuilder.appendLine(l); logLine("exec: $l") }
-        stdin?.let { s ->
-            proc.outputStream.write(s.toByteArray(Charsets.UTF_8))
-            proc.outputStream.flush()
-        }
-        proc.outputStream.close()
-        val exit = withTimeoutOrNull(timeoutMs) {
-            try { proc.waitFor() } catch (e: InterruptedException) { proc.destroyForcibly(); 999 }
-        } ?: run { proc.destroyForcibly(); -1 }
-        outDone.awaitDone()
-        errDone.awaitDone()
-        ExecResult(exit, outBuilder.toString(), errBuilder.toString())
     }
 
     // ---- lançamento com fallback de seccomp --------------------------------
@@ -179,6 +201,9 @@ class RuntimeManager(
             }
         }
         startedAt.set(true)
+        // Processo Linux vivo -> FGS keep-alive (protege os filhos proot do
+        // phantom process killer em background; notificação discreta).
+        AgentService.keepAlive(context)
         proc
     }
 

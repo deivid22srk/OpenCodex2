@@ -61,12 +61,21 @@ do binário `codex-x86_64-unknown-linux-musl` durante o desenvolvimento.
 ## 4. Runtime Linux
 
 - **proot 5.1.107.102** (build Termux, bionic aarch64, NDK r30, Android 24+) +
-  **libtalloc 2.5.0**, empacotados como `libproot.so`/`libtalloc.so` em `jniLibs`
+  **libtalloc 2.5.0** + **libandroid-shmem 0.7** + **loader estático**,
+  empacotados como `libproot.so`/`libtalloc.so`/`libandroid-shmem.so`/
+  `libproot-loader.so` em `jniLibs`
   (execução a partir de `nativeLibraryDir`, `extractNativeLibs=true` +
   `useLegacyPackaging=true`). Baixados no CI por `scripts/fetch-proot.sh` com
-  **sha256 fixado** (nunca commitados).
-  - `libtalloc.so` é copiado no 1º uso para `cacheDir/nativelib/libtalloc.so.2`
-    e o linker bionic resolve o `DT_NEEDED` via `LD_LIBRARY_PATH`.
+  **sha256 fixado** (nunca commitados). O `DT_NEEDED` do proot é
+  `[libtalloc.so.2, libandroid-shmem.so, libc.so]` — sem o `libandroid-shmem.so`
+  no APK o linker bionic falha com `CANNOT LINK EXECUTABLE`.
+  O CI usa `patchelf` para remover o `DT_RUNPATH` do Termux e reescrever
+  `DT_NEEDED libtalloc.so.2` → `libtalloc.so` (resolução direta no
+  `nativeLibraryDir` via `LD_LIBRARY_PATH`).
+  Este build do proot não embute o loader: o app aponta `PROOT_LOADER` para
+  `libproot-loader.so` (binário estático, sem dependências).
+  - Fallback defensivo no app: `libtalloc.so` também é copiado no 1º uso para
+    `cacheDir/nativelib/libtalloc.so.2`.
 - **Rootfs Debian trixie (minbase, arm64)** construído por `rootfs.yml` com
   debootstrap nativo em runner arm64 (`ubuntu-24.04-arm`), publicado no release
   `rootfs-v1` como `rootfs-debian-arm64.tar.xz` (+ `.sha256`). O app baixa com
@@ -100,8 +109,12 @@ do binário `codex-x86_64-unknown-linux-musl` durante o desenvolvimento.
 4. **R8 minify + shrinkResources**; regras de keep do kotlinx.serialization.
 5. **Sem baseline profile gerado** — exige execução em aparelho/emulador; anotado
    como trabalho futuro (a dependência `androidx.profileinstaller` não foi incluída).
-6. **Foreground Service + PARTIAL_WAKE_LOCK** apenas durante turnos ativos;
-   documentação do phantom process killer na UI (Avançado) e no checklist.
+6. **Foreground Service keep-alive** sempre que há um processo proot vivo
+   (`RuntimeManager.startWithFallback` → `AgentService.keepAlive`) e
+   **PARTIAL_WAKE_LOCK apenas durante turnos ativos**; ao fim do turno o FGS
+   volta a keep-alive e só encerra quando app-server/comandos one-shot cessam
+   (ociosidade). Documentação do phantom process killer na UI (Avançado) e no
+   checklist.
 7. **Encerramento por ociosidade**: o app-server é desligado após 10 min sem
    atividade e religado sob demanda (`RuntimeManager.ensureAlive`).
 8. **Credenciais**: chave de API e token git em EncryptedSharedPreferences
@@ -118,6 +131,7 @@ do binário `codex-x86_64-unknown-linux-musl` durante o desenvolvimento.
 | Codex | `rust-v0.172.0` |
 | proot | `5.1.107.102` (Termux) |
 | libtalloc | `2.5.0` (Termux) |
+| libandroid-shmem | `0.7` (Termux) |
 | Rootfs | `rootfs-v1` (Debian trixie minbase) |
 | AGP / Kotlin / Gradle | 8.7.3 / 2.0.21 / 8.11.1 |
 | Compose BOM | 2024.10.01 |

@@ -209,7 +209,9 @@ class AppViewModel(val container: AppContainer) {
             is AgentEvent.TurnCompleted -> {
                 _busy.value = false
                 _statusText.value = if (ev.status == "failed") "Erro: ${ev.error ?: "turno falhou"}" else ""
-                AgentService.stop(context())
+                // Volta para keep-alive (sem wake lock); o FGS só encerra quando
+                // o app-server cair por ociosidade (RuntimeManager.stopAppServer).
+                AgentService.keepAlive(context())
                 runtime.scheduleIdleShutdown()
                 _approval.value = null
             }

@@ -9,14 +9,28 @@ licença aplicáveis e fontes:
   (empacotamento MIT do Termux; binário GPL).
 - Fonte: https://github.com/proot-me/proot
 - Licença: https://github.com/proot-me/proot/blob/master/COPYING
-- O binário é distribuído **sem modificações**. O código-fonte completo está
-  disponível no link acima (GPL).
+- **Modificação mínima no empacotamento**: `scripts/fetch-proot.sh` aplica
+  `patchelf` para (a) remover o `DT_RUNPATH` que aponta para o prefixo do
+  Termux (`/data/data/com.termux/files/usr/lib`) e (b) reescrever a entrada
+  `DT_NEEDED` `libtalloc.so.2` → `libtalloc.so` para resolução no
+  `nativeLibraryDir` do app. Nenhuma função do binário é alterada; o
+  código-fonte completo (GPL) permanece disponível no link acima.
 
 ## libtalloc — LGPL-3.0-or-later
 - Binário: build oficial do Termux (`libtalloc 2.5.0`, aarch64), carregado
   dinamicamente como biblioteca separada (`.so`), sem linking estático.
+- Empacotado sem modificações funcionais (apenas remoção do `DT_RUNPATH` do
+  Termux via `patchelf` — não afeta código).
 - Fonte: https://www.samba.org/ftp/talloc/ (código em https://gitlab.com/samba-team/samba)
 - Licença: LGPL-3.0-or-later. Fonte completa disponível no link acima.
+
+## libandroid-shmem — BSD-3-Clause
+- Binário: build oficial do Termux (`libandroid-shmem 0.7`, aarch64),
+  dependência dinâmica do proot (shmem SysV sobre ashmem do Android).
+- Fonte: https://github.com/termux/libandroid-shmem
+- Licença: BSD-3-Clause (Copyright (c) 2013, Sergii Pylypenko;
+  Copyright (c) 2017, Fredrik Fornwall). Empacotado sem modificações
+  funcionais (apenas remoção do `DT_RUNPATH` do Termux via `patchelf`).
 
 ## Codex CLI — Apache-2.0
 - Binário oficial `codex-aarch64-unknown-linux-musl` da release

@@ -25,6 +25,10 @@ UI Compose  ⇄  JSON-RPC (stdio)  ⇄  codex app-server  ⇄  OpenAI
   com diff, raciocínio recolhível, e **aprovações em um toque** (bottom sheet).
 - Login **real** pelo fluxo oficial: conta **ChatGPT** (OAuth com callback local) ou
   **chave de API** (registrada pelo próprio `codex login --with-api-key`).
+- **Foreground Service keep-alive**: enquanto o ambiente Linux está ativo, uma
+  notificação discreta mantém o app priorizado (protege o proot do "phantom
+  process killer" do Android 12+); durante turnos do agente, um wake lock parcial
+  evita que o aparelho suspenda a execução.
 - `git clone`, diffs e arquivos do projeto ficam em `/root/workspace` dentro do rootfs.
 - Modelo, esforço de raciocínio, política de aprovações, AGENTS.md e MCP servers
   configuráveis na UI. Nenhum segredo vai para logs ou para o git.
