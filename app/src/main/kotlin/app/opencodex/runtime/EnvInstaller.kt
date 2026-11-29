@@ -350,7 +350,7 @@ class EnvInstaller(
     }
 
     companion object {
-        /** Preenchido após o workflow rootfs.yml publicar o artefato (sha256 real). */
-        const val ROOTFS_SHA256_PLACEHOLDER = ""
+        /** sha256 do rootfs-debian-arm64.tar.xz publicado no release rootfs-v1. */
+        const val ROOTFS_SHA256_PLACEHOLDER = "faac5fdc17d8cbae32d80d37edf4bc3ebc063466cb101092d57a891fa47e123f"
     }
 }
