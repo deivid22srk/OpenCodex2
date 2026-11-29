@@ -92,7 +92,9 @@ fun LoginScreen(vm: AppViewModel) {
                                 val url = vm.container.codex.startChatGptLogin()
                                 if (url != null) {
                                     waitingChatGpt = true
-                                    CustomTabsIntent.Builder().build().launch(context, Uri.parse(url), null)
+                                    val ctIntent = CustomTabsIntent.Builder().build()
+                                    ctIntent.intent.data = Uri.parse(url)
+                                    context.startActivity(ctIntent.intent)
                                 } else {
                                     message = "Não foi possível iniciar o login."
                                 }
